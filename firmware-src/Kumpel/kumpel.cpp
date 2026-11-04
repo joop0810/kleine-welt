@@ -1,6 +1,6 @@
 // Kumpel - Kern: Stimmungen, Figuren, Seiten-Baukasten, Gesten.
 //
-// Startseite: der Kumpel (Leuchtaugen, Troepfchen oder Kiesel) mit Uhrzeit und
+// Startseite: der Kumpel (Leuchtaugen, Kulleraugen, Katze, Roboter, Yeti, Visor) mit Uhrzeit und
 // Sprechblase fuer Hinweise. Waagerecht wischen blaettert durch die Seiten, die
 // man auf der Einstellungsseite selbst zusammenstellt (Klima, Licht, Schalter,
 // Anzeige, Szene/Skript, Sauger). Lange auf den Kumpel druecken = andere Figur.
@@ -86,7 +86,7 @@ static bool skinChanged = false;
 
 // ------------------------------------------------------------------ Texte
 static const char *MOODS_N[] = {"neutral", "froehlich", "schlaeft", "friert", "ueberrascht", "muede"};
-static const char *SKINS_N[] = {"Leuchtaugen", "Troepfchen", "Kiesel", "Marshmallow", "Kulleraugen", "Katze", "Roboter"};
+static const char *SKINS_N[] = {"Leuchtaugen", "Kulleraugen", "Katze", "Roboter", "Yeti", "Visor"};
 static const char *PT_KEYS[] = {"", "climate", "light", "switch", "sensor", "button", "vacuum"};
 static const char *COND_KEYS[] = {"eq", "ne", "contains", "lt", "gt"};
 const char *moodName(int m) { return m >= 0 && m < MOODS ? MOODS_N[m] : "?"; }
@@ -456,82 +456,7 @@ static void skinEyes(float cx, float cy, float s, const Look &L) {
   if (mood == M_SLEEPY && s > 0.6f) drawZ(cx, cy, s);
 }
 
-// Gesicht fuer Troepfchen und Kiesel (dunkle Augen, Baeckchen, Mund)
-static void face(float cx, float cy, float s, const Look &L, uint16_t ink, uint16_t cheek, uint16_t body) {
-  int mood = L.mood;
-  float ex = 23 * s, gx = gazeX * 5 * s, gy = gazeY * 4 * s;
-  bool yawning = L.yawn > 0.05f && calm(mood);
-  for (int side = -1; side <= 1; side += 2) {
-    float x = cx + side * ex + gx - side * L.cross * ex * 0.55f, y = cy + gy;
-    if (mood == M_SLEEPY || yawning) gArc(x, y - 3 * s, 8 * s, 3.6f * s, 25, 155, ink);
-    else if (mood == M_HAPPY || (L.wink && side == 1 && calm(mood))) gArc(x, y + 5 * s, 8 * s, 3.8f * s, 205, 335, ink);
-    else if (L.bl > 0.5f) gCapsule(x - 7 * s, y, x + 7 * s, y, 2.6f * s, ink);
-    else {
-      float r = (mood == M_SURPRISED ? 9.5f : 7.5f) * s;
-      gCircle(x, y, r, ink);
-      if (L.lid > 0.01f) gRRect(x - r - 2, y - r - 2, 2 * r + 4, (2 * r + 3) * 0.55f * L.lid + 1, 0, body);
-    }
-    if (L.sad && calm(mood)) gCapsule(x - side * 7 * s, y - 16 * s, x + side * 6 * s, y - 11 * s, 2 * s, ink);
-    gCircle(cx + side * 42 * s, cy + 15 * s, 8.5f * s, cheek);
-  }
-  float my = cy + 17 * s + gy;
-  if (yawning) gEllipse(cx + gx, my + 3 * s, (4 + 5 * L.yawn) * s, (4 + 8 * L.yawn) * s, ink);
-  else if (L.talk > 0.05f && mood != M_SLEEPY) gEllipse(cx + gx, my + 1 * s, 6 * s, (2 + 6 * L.talk) * s, ink);
-  else if (L.tongue && calm(mood)) {
-    gEllipse(cx + gx + 3 * s, my + 4 * s, 4.5f * s, 6 * s, K_TONGUE);
-    gArc(cx + gx, my - 6 * s, 10 * s, 3.8f * s, 40, 140, ink);
-  } else switch (mood) {
-    case M_HAPPY: gArc(cx + gx, my - 4 * s, 13 * s, 4.5f * s, 20, 160, ink); break;
-    case M_SLEEPY: gCircle(cx + gx, my + 2 * s, 4 * s, ink); break;
-    case M_SURPRISED: gRing(cx + gx, my + 3 * s, 7 * s, 4 * s, ink); break;
-    case M_COLD:
-      for (int k = 0; k < 4; k++) {
-        float x0 = cx - 12 * s + k * 6 * s;
-        gCapsule(x0, my + (k % 2 ? -2 : 2) * s, x0 + 6 * s, my + (k % 2 ? 2 : -2) * s, 1.8f * s, ink);
-      }
-      break;
-    default:
-      if (L.sad) gArc(cx + gx, my + 9 * s, 9 * s, 3.6f * s, 220, 320, ink);
-      else gArc(cx + gx, my - 6 * s, 10 * s, 3.8f * s, 40, 140, ink);
-  }
-  if (L.shades && (mood == M_NEUTRAL || mood == M_HAPPY)) {
-    for (int side = -1; side <= 1; side += 2) lens(cx + side * ex + gx, cy + gy, 28 * s, 19 * s, s * 0.5f, ink);
-    gCapsule(cx - ex + gx + 15 * s, cy + gy - 3 * s, cx + ex + gx - 15 * s, cy + gy - 3 * s, 1.8f * s, ink);
-  }
-}
-
-static void skinDrop(float cx, float cy, float s, const Look &L) {
-  int mood = L.mood;
-  float bob = sinf(now / 900.0f) * 4 * s;
-  if (mood == M_SLEEPY || mood == M_TIRED) bob *= 0.4f;
-  if (mood == M_COLD) cx += sinf(now / 25.0f) * 2 * s;
-  float y = cy + bob - 8 * s;
-  uint16_t body = mood == M_COLD ? C(0xa8dcf2) : C(0x3fa9d6);
-  gDrop(cx, y, s, body);
-  gEllipse(cx - 30 * s, y - 5 * s, 9 * s, 17 * s, mix565(body, 0xFFFF, 0.45f));   // Glanzlicht
-  face(cx, y + 28 * s, s, L, C(0x0b2a3a), C(0xff9fb0), body);
-  if (L.sweat && mood != M_SLEEPY) sweatDrop(cx + 78 * s, y - 2 * s, s);
-  if (mood == M_COLD) shiverLines(cx, y + 20 * s, 92 * s, s, body);
-  if (mood == M_SLEEPY && s > 0.6f) drawZ(cx, cy, s);
-}
-
-static void skinPebble(float cx, float cy, float s, const Look &L) {
-  int mood = L.mood;
-  float br = mood == M_SLEEPY ? sinf(now / 1600.0f) * 0.035f : sinf(now / 1100.0f) * 0.018f;
-  if (mood == M_COLD) cx += sinf(now / 25.0f) * 2 * s;
-  uint16_t body = mood == M_COLD ? C(0xc9d6e0) : C(0xe8d3a8);
-  float rx = 88 * s * (1 - br * 0.5f), ry = 64 * s * (1 + br);
-  float y = cy + 10 * s - (ry - 64 * s);
-  gEllipse(cx, y + 4 * s, rx, ry, mix565(body, 0, 0.25f));   // Schatten unten
-  gEllipse(cx, y, rx, ry, body);
-  gEllipse(cx - 34 * s, y - 30 * s, 20 * s, 9 * s, mix565(body, 0xFFFF, 0.5f));
-  face(cx, y - 2 * s, s, L, C(0x4a3b22), C(0xf2a08c), body);
-  if (L.sweat && mood != M_SLEEPY) sweatDrop(cx + 96 * s, y - 34 * s, s);
-  if (mood == M_COLD) shiverLines(cx, y, 108 * s, s, body);
-  if (mood == M_SLEEPY && s > 0.6f) drawZ(cx, cy, s);
-}
-
-// ---- Marshmallow: weiches, knautschiges Kissen mit Kulleraugen
+// ---- Herzaugen und Glitzer (mehrere Figuren)
 static void heart(float x, float y, float r, uint16_t c) {
   gCircle(x - r * 0.48f, y - r * 0.2f, r * 0.56f, c);
   gCircle(x + r * 0.48f, y - r * 0.2f, r * 0.56f, c);
@@ -546,99 +471,9 @@ static void sparkle(float x, float y, float r, uint16_t c) {   // vierzackiger G
 }
 static bool heartsNow() { return now < heartsUntil && now < happyUntil; }
 
-static void skinSoft(float cx, float cy, float s, const Look &L) {
-  s *= 1.32f;   // Marshmallow darf das Display gut ausfuellen
-  int mood = L.mood;
-  bool cold = mood == M_COLD;
-  // atmen = leicht breiter/flacher und wieder zurueck (wie ein weiches Kissen)
-  float br = sinf(now / (mood == M_SLEEPY ? 1500.0f : 1050.0f)) * (mood == M_SLEEPY ? 0.04f : 0.022f);
-  if (cold) cx += sinf(now / 25.0f) * 2 * s;
-  float W = 176 * s * (1 + br), H = 132 * s * (1 - br), R = 58 * s;
-  float bottom = cy + 58 * s;
-  float x0 = cx - W / 2, y0 = bottom - H;
-  uint16_t body = cold ? C(0xd6e6f5) : C(0xe4f1ec);
-  uint16_t glow = cold ? C(0x5a8fd0) : C(0x2fa58a);
-  // weicher Schein dahinter und Schatten darunter
-  // Schein: jede Stufe nur als schmaler Ring (innen liegt die naechste Stufe bzw. der Koerper)
-  for (int k = 14; k >= 1; k--) {
-    float t = (15 - k) / 14.0f;
-    gAlpha(0.2f * t * t);
-    gRRectHole(x0 - k * 3 * s, y0 - k * 3 * s, W + k * 6 * s, H + k * 6 * s, R + k * 3 * s, 3 * s, glow);
-  }
-  gAlpha(0.35f);
-  gEllipse(cx, bottom + 14 * s, W * 0.36f, 7 * s, C(0x0e2a24));
-  gAlpha(1);
-  // Koerper mit sanfter Schattierung: dunklerer Rand, heller Kern, Glanz oben links
-  gRRect(x0, y0, W, H, R, mix565(body, 0, 0.22f));
-  gRRect(x0 + 3 * s, y0 + 2 * s, W - 6 * s, H - 7 * s, R - 3 * s, mix565(body, 0, 0.08f));
-  gRRect(x0 + 10 * s, y0 + 6 * s, W - 20 * s, H - 22 * s, R - 10 * s, body);
-  gAlpha(0.55f);
-  gEllipse(x0 + W * 0.27f, y0 + H * 0.2f, 26 * s, 11 * s, 0xFFFF);
-  gAlpha(1);
-
-  uint16_t ink = C(0x1d1f22), blush = C(0xf7a6b3);
-  float ex = 34 * s, ey = y0 + H * 0.5f, gx = gazeX * 6 * s, gy = gazeY * 5 * s;
-  bool yawning = L.yawn > 0.05f && calm(mood);
-  bool shades = L.shades && (mood == M_NEUTRAL || mood == M_HAPPY);
-  bool hearts = mood == M_HAPPY && heartsNow();
-  // Baeckchen
-  gAlpha(hearts ? 0.85f : 0.6f);
-  for (int side = -1; side <= 1; side += 2) gEllipse(cx + side * 50 * s + gx * 0.5f, ey + 16 * s, 14 * s, 7.5f * s, blush);
-  gAlpha(1);
-  // Augen
-  for (int side = -1; side <= 1; side += 2) {
-    float x = cx + side * ex + gx - side * L.cross * ex * 0.5f, y = ey + gy;
-    if (shades) break;
-    if (hearts) heart(x, y - 2 * s, 13 * s, C(0xff5a73));
-    else if (mood == M_HAPPY || (L.wink && side == 1 && calm(mood))) gArc(x, y + 7 * s, 11 * s, 4.6f * s, 205, 335, ink);
-    else if (mood == M_SLEEPY || yawning) gArc(x, y - 4 * s, 11 * s, 4.2f * s, 25, 155, ink);
-    else if (L.bl > 0.5f) gCapsule(x - 9 * s, y, x + 9 * s, y, 3 * s, ink);
-    else {
-      float r = (mood == M_SURPRISED ? 11.5f : 8.5f) * s, hl = (mood == M_SURPRISED ? 2 : 4) * s;
-      gCapsule(x, y - hl, x, y + hl, r, ink);
-      gCircle(x - r * 0.35f, y - hl - r * 0.25f, r * 0.32f, 0xFFFF);   // Lichtpunkt im Auge
-      if (L.lid > 0.01f) gRRect(x - r - 2, y - hl - r - 2, 2 * r + 4, (2 * (hl + r) + 3) * 0.55f * L.lid + 1, 0, body);
-    }
-    if (L.sad && calm(mood)) gCapsule(x - side * 9 * s, y - 19 * s, x + side * 7 * s, y - 14 * s, 2.2f * s, ink);
-  }
-  if (shades) {
-    for (int side = -1; side <= 1; side += 2) lens(cx + side * ex + gx, ey + gy, 40 * s, 26 * s, s * 0.6f, ink);
-    gCapsule(cx - ex + gx + 21 * s, ey + gy - 4 * s, cx + ex + gx - 21 * s, ey + gy - 4 * s, 2.2f * s, ink);
-  }
-  // Mund nur, wenn er etwas tut (sonst ganz schlicht, ohne Mund)
-  float mx = cx + gx * 0.7f, my = ey + 22 * s + gy;
-  if (yawning) gEllipse(mx, my + 2 * s, (5 + 6 * L.yawn) * s, (4 + 9 * L.yawn) * s, ink);
-  else if (L.talk > 0.05f && mood != M_SLEEPY) gEllipse(mx, my, 7 * s, (2 + 6 * L.talk) * s, ink);
-  else if (L.tongue && calm(mood)) {
-    gEllipse(mx + 3 * s, my + 3 * s, 5 * s, 6.5f * s, K_TONGUE);
-    gArc(mx, my - 8 * s, 10 * s, 3.4f * s, 40, 140, ink);
-  } else if (mood == M_SURPRISED) gRing(mx, my + 2 * s, 6 * s, 3.4f * s, ink);
-  else if (cold) {
-    for (int k = 0; k < 4; k++) {
-      float xk = mx - 12 * s + k * 6 * s;
-      gCapsule(xk, my + (k % 2 ? -2 : 2) * s, xk + 6 * s, my + (k % 2 ? 2 : -2) * s, 1.8f * s, ink);
-    }
-  } else if (shades) gArc(mx + 4 * s, my - 9 * s, 12 * s, 3.4f * s, 25, 115, ink);
-  else if (L.sad && calm(mood)) gArc(mx, my + 9 * s, 9 * s, 3.2f * s, 225, 315, ink);
-  // Glitzer, wenn er sich freut
-  if (mood == M_HAPPY && s > 0.6f) {
-    uint16_t sp = C(0xd8e2e8);
-    for (int k = 0; k < 3; k++) {
-      float p = fmodf(now / 700.0f + k * 0.33f, 1.0f);
-      gAlpha(sinf(p * PI_F));
-      static const float SX[3] = {-36, -6, 20}, SY[3] = {-40, -66, -48}, SR[3] = {13, 17, 11};
-      sparkle(cx + SX[k] * s + 30 * s, y0 + SY[k] * s, SR[k] * s * (0.7f + 0.3f * sinf(p * PI_F)), sp);
-    }
-    gAlpha(1);
-  }
-  if (L.sweat && mood != M_SLEEPY) sweatDrop(x0 + W - 22 * s, y0 + 10 * s, s);
-  if (cold) shiverLines(cx, ey, W / 2 + 16 * s, s, body);
-  if (mood == M_SLEEPY && s > 0.6f) drawZ(cx, y0 + 30 * s, s);
-}
-
 // ---- Vollgesichter: das ganze runde Display ist das Gesicht
 // u = Massstab (1 auf der Startseite), ey = Augenlinie
-static bool fullFace(int skin) { return skin == SK_FACE || skin == SK_CAT || skin == SK_ROBOT; }
+static bool fullFace(int skin) { return skin != SK_EYES; }
 
 
 static const uint16_t CAT_INK = C(0x000000);
@@ -844,17 +679,161 @@ static void skinRobot(float cx, float cy, float s, const Look &L) {
   if (mood == M_SLEEPY && s > 0.6f) drawZ(cx + 60 * u, ey - 10 * u, s);
 }
 
+// --- Yeti: weisser Fell-Pony oben, eisblaue Kulleraugen, Fellbrauen, Schnauze mit zwei Eckzaehnchen
+static const uint16_t YETI_FUR = C(0xdfe5ea);
+static void yetiFringe(float cx, float cy, float u, bool frost) {
+  // Pony: Kappe oben + haengende Fellbueschel, wiegen sich ganz leicht
+  float top = cy - 400 * u;
+  gCircle(cx, top, 246 * u, YETI_FUR);
+  static const float TX[9] = {-150, -112, -75, -38, 0, 38, 75, 112, 150};
+  static const float TL[9] = {22, 34, 40, 46, 50, 44, 40, 32, 24};
+  for (int k = 0; k < 9; k++) {
+    float x = cx + TX[k] * u, sway = sinf(now / 1700.0f + k * 0.9f) * 3 * u;
+    float base = top + sqrtf(fmaxf(0, 246 * 246 - TX[k] * TX[k])) * u - 8 * u;   // Unterkante der Kappe
+    float tip = base + TL[k] * u;
+    gTriangle(x - 21 * u, base - 6 * u, x + 21 * u, base - 6 * u, x + sway, tip, YETI_FUR);
+    gCircle(x + sway * 0.7f, tip - 7 * u, 7 * u, YETI_FUR);
+  }
+  if (frost) {   // Eiskristalle funkeln im Fell
+    static const float FX[3] = {-96, 18, 120}, FY[3] = {-196, -214, -188};
+    for (int k = 0; k < 3; k++) {
+      gAlpha(0.5f + 0.5f * sinf(now / 450.0f + k * 2.1f));
+      sparkle(cx + FX[k] * u, cy + FY[k] * u, 13 * u, C(0x7fbfff));
+    }
+    gAlpha(1);
+  }
+}
+static void skinYeti(float cx, float cy, float s, const Look &L) {
+  float u = s / 1.15f;
+  int mood = L.mood;
+  bool cold = mood == M_COLD;
+  if (cold) cx += sinf(now / 25.0f) * 2.5f * u;
+  uint16_t iris = cold ? C(0xb4d6ff) : C(0x8fd0f5), pupil = C(0x0b1a2a), muz = C(0x27323d), ink = C(0x0a0d12);
+  float gap = 78 * u, ey = cy - 20 * u;
+  bool yawning = L.yawn > 0.05f && calm(mood);
+  bool hearts = mood == M_HAPPY && heartsNow();
+  bool shades = L.shades && (mood == M_NEUTRAL || mood == M_HAPPY);
+  float gx = gazeX * 12 * u, gy = gazeY * 10 * u;
+  yetiFringe(cx, cy, u, cold);
+  // Baeckchen beim Freuen und Frieren
+  if (mood == M_HAPPY || cold) {
+    gAlpha(0.55f);
+    for (int side = -1; side <= 1; side += 2) gEllipse(cx + side * 112 * u, ey + 62 * u, 22 * u, 12 * u, C(0xf28aa0));
+    gAlpha(1);
+  }
+  for (int side = -1; side <= 1; side += 2) {
+    float x = cx + side * gap, y = ey;
+    if (!shades) {
+      if (hearts) heart(x, y, 40 * u, C(0xff5a73));
+      else if (mood == M_HAPPY || (L.wink && side == 1 && calm(mood))) gArc(x, y + 20 * u, 32 * u, 11 * u, 205, 335, iris);
+      else if (mood == M_SLEEPY || yawning) gArc(x, y - 4 * u, 30 * u, 9 * u, 25, 155, iris);
+      else {
+        float r = (mood == M_SURPRISED ? 42 : 36) * u, ry = r * (1 - 0.92f * L.bl);
+        gEllipse(x, y, r, ry, iris);
+        if (ry > 9 * u) {
+          float px = x + gx - side * L.cross * 14 * u, py = y + gy + 3 * u, pr = (mood == M_SURPRISED ? 16 : 23) * u;
+          gEllipse(px, py, pr, pr * ry / r, pupil);
+          gCircle(px - pr * 0.42f, py - pr * 0.45f, 8 * u, 0xFFFF);   // Glanzpunkte
+          gCircle(px + pr * 0.45f, py + pr * 0.35f, 3.5f * u, 0xFFFF);
+        }
+        if (L.lid > 0.01f) gRRect(x - r - 3, y - ry - 3, 2 * r + 6, (2 * ry + 6) * 0.55f * L.lid + 2, 0, 0);
+      }
+    }
+    // Fellbrauen: immer da, zeigen die Stimmung
+    float by = y - 58 * u, in = 0, out = 0;      // in/out = Anheben innen/aussen
+    if (mood == M_SURPRISED) in = out = 14;
+    else if (L.sad || cold) in = 12, out = -4;
+    else if (mood == M_TIRED || mood == M_SLEEPY) in = -2, out = -8;
+    else if (mood == M_HAPPY) in = out = 6;
+    if (!shades || mood == M_SURPRISED)
+      gCapsule(x - side * 8 * u, by - in * u, x + side * 34 * u, by - out * u, 7 * u, YETI_FUR);
+  }
+  if (shades) bigShades(cx, ey, u, gap, YETI_FUR);
+  // Schnauze mit Naeschen
+  float mzy = ey + 100 * u;
+  gEllipse(cx, mzy, 80 * u, 50 * u, muz);
+  gEllipse(cx + gx * 0.3f, mzy - 30 * u, 17 * u, 11 * u, ink);
+  gCircle(cx + gx * 0.3f - 6 * u, mzy - 34 * u, 3.5f * u, C(0x5a6878));
+  float mx = cx + gx * 0.3f, my = mzy + 8 * u;
+  bool plain = !yawning && !(L.talk > 0.05f && mood != M_SLEEPY) && !(L.tongue && calm(mood));
+  if (plain && mood == M_HAPPY) {   // offenes Lachen mit Zaehnchen
+    gCircle(mx, my - 10 * u, 28 * u, YETI_FUR);
+    gCircle(mx, my - 10 * u, 23 * u, ink);
+    gRRect(mx - 30 * u, my - 40 * u, 60 * u, 30 * u, 0, muz);
+    gCapsule(mx - 26 * u, my - 10 * u, mx + 26 * u, my - 10 * u, 2.6f * u, YETI_FUR);
+    gEllipse(mx, my + 6 * u, 10 * u, 5.5f * u, K_TONGUE);
+    for (int side = -1; side <= 1; side += 2)
+      gTriangle(mx + side * 8 * u, my - 9 * u, mx + side * 18 * u, my - 9 * u, mx + side * 13 * u, my + 1 * u, 0xFFFF);
+  } else {
+    bigMouth(mx, my, u * 0.7f, L, YETI_FUR, muz, false);
+    if (plain && (mood == M_NEUTRAL || mood == M_TIRED) && !L.sad && !shades)   // Eckzaehnchen am Laecheln
+      for (int side = -1; side <= 1; side += 2)
+        gTriangle(mx + side * 9 * u, my - 1 * u, mx + side * 17 * u, my - 3 * u, mx + side * 14 * u, my + 7 * u, 0xFFFF);
+  }
+  if (L.sweat && mood != M_SLEEPY) sweatDrop(cx + 150 * u, ey - 40 * u, 2.2f * u);
+  if (cold) shiverLines(cx, ey + 40 * u, 182 * u, 1.5f * u, C(0xd8e6ff));
+  if (mood == M_SLEEPY && s > 0.6f) drawZ(cx + 60 * u, ey + 10 * u, s);
+}
+
+// --- Visor: zwei grosse Leuchtaugen, die Stimmung steckt nur in den "Lidern" (wie das Compagnon-Original)
+static void skinVisor(float cx, float cy, float s, const Look &L) {
+  float u = s / 1.15f;
+  int mood = L.mood;
+  bool cold = mood == M_COLD;
+  uint16_t col = cold ? C(0x9ab8ff) : C(0x7fe0ff);
+  if (cold) cx += sinf(now / 25.0f) * 2.2f * u;
+  float gap = 90 * u, ey = cy - 18 * u;
+  bool yawning = L.yawn > 0.05f && calm(mood);
+  bool hearts = mood == M_HAPPY && heartsNow();
+  bool shades = L.shades && (mood == M_NEUTRAL || mood == M_HAPPY);
+  bool talking = L.talk > 0.05f && mood != M_SLEEPY;
+  float gx = gazeX * 24 * u, gy = gazeY * 16 * u;
+  for (int side = -1; side <= 1; side += 2) {
+    if (shades) break;
+    float x = cx + side * gap + gx - side * L.cross * 22 * u, y = ey + gy;
+    float w = 112 * u, h = 140 * u;
+    w *= 1 + side * gazeX * 0.07f; h *= 1 + side * gazeX * 0.07f;    // das Auge in Blickrichtung wird etwas groesser
+    if (talking) h *= 1 - 0.1f * L.talk;
+    if (hearts) { heart(x, y, 56 * u, C(0xff5a73)); continue; }
+    if (mood == M_SLEEPY) { gCapsule(x - 44 * u, y + 34 * u, x + 44 * u, y + 34 * u, 7 * u, mix565(0, col, 0.75f)); continue; }
+    bool smile = mood == M_HAPPY || yawning || (L.wink && side == 1 && calm(mood));
+    if (mood == M_SURPRISED) { w *= 1.1f; h *= 1.12f; }
+    if (cold) h *= 0.62f;
+    float hh = h * (smile ? 1 : 1 - 0.9f * L.bl);
+    float r = fminf(38 * u, hh / 2);
+    gRRect(x - w / 2, y + h / 2 - hh - (h - hh) / 2, w, hh, r, col);
+    float top = y - hh / 2;
+    if (smile) gCircle(x, y + h * 0.66f, w * 0.8f, 0);                 // unten rund weg = ^^
+    else {
+      if (L.lid > 0.01f) gRRect(x - w / 2 - 4, top - 4, w + 8, hh * 0.55f * L.lid + 4, 0, 0);   // muede: Lid kommt runter
+      if (L.sad || cold)                                                 // aussen haengend = bedrueckt
+        gTriangle(x + side * (w / 2 + 4), top - 4, x - side * (w / 2 + 4), top - 4, x + side * (w / 2 + 4), top + hh * 0.42f, 0);
+    }
+  }
+  if (shades) bigShades(cx, ey, u, gap, col);
+  // Mund nur, wenn er etwas tut
+  float mx = cx + gx * 0.5f, my = ey + 128 * u;
+  if (yawning) gRing(mx, my, (10 + 10 * L.yawn) * u, 6 * u, col);
+  else if (talking) gEllipse(mx, my, 16 * u, (3 + 10 * L.talk) * u, col);
+  else if (L.tongue && calm(mood)) {
+    gCapsule(mx - 16 * u, my - 6 * u, mx + 16 * u, my - 6 * u, 4 * u, col);
+    gEllipse(mx + 5 * u, my + 6 * u, 9 * u, 11 * u, K_TONGUE);
+  }
+  if (L.sweat && mood != M_SLEEPY) sweatDrop(cx + 158 * u, ey - 70 * u, 2.2f * u);
+  if (cold) shiverLines(cx, ey, 190 * u, 1.5f * u, col);
+  if (mood == M_SLEEPY && s > 0.6f) drawZ(cx + 60 * u, ey - 10 * u, s);
+}
+
 static void drawSkin(float cx, float cy, float s, int mood) {
   Look L = look;
   L.mood = mood;
   L.bl = (mood == M_NEUTRAL || mood == M_COLD || mood == M_TIRED) ? blinkAmount() : 0;
   switch (cfg.skin) {
-    case SK_DROP: skinDrop(cx, cy, s, L); break;
-    case SK_PEBBLE: skinPebble(cx, cy, s, L); break;
-    case SK_SOFT: skinSoft(cx, cy, s, L); break;
     case SK_FACE: skinFace(cx, cy, s, L); break;
     case SK_CAT: skinCat(cx, cy, s, L); break;
     case SK_ROBOT: skinRobot(cx, cy, s, L); break;
+    case SK_YETI: skinYeti(cx, cy, s, L); break;
+    case SK_VISOR: skinVisor(cx, cy, s, L); break;
     default: skinEyes(cx, cy, s, L);
   }
 }
@@ -1224,9 +1203,13 @@ static void pageHome(int mood) {
   lastBubbleLines = lines;
   look.talk = said[0] && now - talkStart < 1600 ? fabsf(sinf((now - talkStart) / 1000.0f * 11)) : 0;
   if (!said[0] && look.sad && calm(mood)) {
-    rainCloud(CX + (fullFace(cfg.skin) ? 108 : 78) + dx, (cfg.skin == SK_SOFT || fullFace(cfg.skin) ? 74 : 112) + dy);
+    rainCloud(CX + (fullFace(cfg.skin) ? 108 : 78) + dx, (fullFace(cfg.skin) ? 74 : 112) + dy);
   }
   drawSkin(CX + dx, (lines > 1 ? 268 : lines ? 252 : 240) + dy, 1.15f, mood);
+  if (cfg.skin == SK_YETI) {   // der Fell-Pony reicht bis oben: Woelkchen und Sprechblase nochmal obendrauf
+    if (!said[0] && look.sad && calm(mood)) rainCloud(CX + 108 + dx, 74 + dy);
+    if (said[0]) drawBubble(said);
+  }
   look.talk = 0;
   // Uhrzeit; bei den Vollgesichtern nur kurz nach einer Beruehrung (das Gesicht fuellt alles aus)
   float clockA = fullFace(cfg.skin) ? dotsVisible() : 1;

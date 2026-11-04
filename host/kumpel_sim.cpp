@@ -227,16 +227,16 @@ int main(int argc, char **argv) {
     setConfig(c);
   }
 
-  // --- Marshmallow: zweimal antippen = Herzaugen
+  // --- Yeti: zweimal antippen = Herzaugen
   {
-    Config cm = c; cm.skin = SK_SOFT; setConfig(cm);
+    Config cm = c; cm.skin = SK_YETI; setConfig(cm);
     now += 30000; run(1);
     tap(233, 240); run(0.2f);
     check(debug().mood == M_HAPPY && !debug().hearts, "einmal antippen: freut sich");
-    save("soft_freut");
+    save("yeti_freut");
     tap(233, 240); run(0.2f);
     check(debug().hearts, "zweimal antippen: Herzaugen");
-    save("soft_herzen");
+    save("yeti_herzen");
     run(3);
     check(!debug().hearts, "Herzen gehen wieder weg");
     setConfig(c);
@@ -289,7 +289,7 @@ int main(int argc, char **argv) {
   // --- lange druecken = naechste Figur
   hold(233, 240, 1.0f);
   uint8_t sk;
-  check(takeSkinChange(sk) && sk == SK_DROP, "lange druecken wechselt zu Troepfchen");
+  check(takeSkinChange(sk) && sk == SK_FACE, "lange druecken wechselt zu Kulleraugen");
   c.skin = SK_EYES; setConfig(c);
 
   // --- Seiten durchwischen und rendern
@@ -385,7 +385,7 @@ int main(int argc, char **argv) {
     check(ok && r.nHints == 2 && r.hints[1].cond == C_CONTAINS && !strcmp(r.hints[0].text, "Morgen kommt Papier!"), "JSON: Hinweise bleiben erhalten");
     check(ok && r.sleepFrom == 23 * 60 && r.sleepTo == 7 * 60 && fabsf(r.coldBelow - 5) < 0.01f, "JSON: Schlafenszeit und Kaelte");
     const char *bad = "{\"pages\":[{\"type\":\"quatsch\",\"entity\":\"x.y\"},{\"type\":\"light\",\"entity\":\"\"}],\"skin\":\"pebble\"}";
-    check(configFromJson(bad, strlen(bad), r) && r.nPages == 0 && r.skin == SK_PEBBLE, "JSON: unbrauchbare Seiten werden verworfen");
+    check(configFromJson(bad, strlen(bad), r) && r.nPages == 0 && r.skin == SK_EYES, "JSON: unbrauchbare Seiten verworfen, alte Figur -> Standard");
     check(!configFromJson("{kaputt", 7, r), "JSON: kaputte Daten abgelehnt");
     Config d = c; d.rotate = 1; d.autoRotate = 0;
     n = configToJson(d, js, sizeof js);

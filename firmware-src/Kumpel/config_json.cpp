@@ -5,7 +5,7 @@
 
 namespace kb {
 
-static const char *SKIN_KEYS[] = {"eyes", "drop", "pebble", "soft", "face", "cat", "robot"};
+static const char *SKIN_KEYS[] = {"eyes", "face", "cat", "robot", "yeti", "visor"};   // alte Figuren (drop/pebble/soft) -> Standard
 const char *skinKey(int s) { return s >= 0 && s < SKINS ? SKIN_KEYS[s] : "eyes"; }
 
 static void copy(char *dst, size_t n, JsonVariantConst v) {
